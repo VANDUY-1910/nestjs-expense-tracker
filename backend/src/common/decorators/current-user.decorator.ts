@@ -1,9 +1,18 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import type { AuthenticatedUser } from '../interfaces/authenticated-user.interface';
 
 export const CurrentUser = createParamDecorator(
-  (data: string | undefined, ctx: ExecutionContext) => {
-    const request = ctx.switchToHttp().getRequest<{ user?: Record<string, unknown> }>();
+  <K extends keyof AuthenticatedUser>(
+    data: K | undefined,
+    ctx: ExecutionContext,
+  ): AuthenticatedUser | AuthenticatedUser[K] | undefined => {
+    const request = ctx
+      .switchToHttp()
+      .getRequest<{ user?: AuthenticatedUser }>();
     const user = request.user;
-    return data ? user?.[data] : user;
+    if (!user) {
+      return undefined;
+    }
+    return data ? user[data] : user;
   },
 );

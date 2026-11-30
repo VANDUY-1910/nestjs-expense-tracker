@@ -38,7 +38,7 @@ async function bootstrap(): Promise<void> {
     configService.get<string>('swagger.description') ??
     'REST API quản lý chi tiêu cá nhân';
   const swaggerVersion = configService.get<string>('swagger.version') ?? '1.0.0';
-  const swaggerPath = configService.get<string>('swagger.path') ?? 'docs';
+  const swaggerPath = configService.get<string>('swagger.path') ?? 'api';
 
   const swaggerDocumentConfig = new DocumentBuilder()
     .setTitle(swaggerTitle)

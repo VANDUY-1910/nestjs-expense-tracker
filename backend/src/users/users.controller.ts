@@ -12,14 +12,14 @@ export class UsersController {
 
   @Get('me')
   @ApiOperation({ summary: 'Lấy thông tin người dùng hiện tại' })
-  getProfile(@CurrentUser('sub') userId: string) {
+  getProfile(@CurrentUser('id') userId: string) {
     return this.usersService.findMe(userId);
   }
 
   @Patch('me')
-  @ApiOperation({ summary: 'Cập nhật thông tin người dùng' })
+  @ApiOperation({ summary: 'Cập nhật thông tin người dùng hiện tại' })
   updateProfile(
-    @CurrentUser('sub') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: UpdateUserDto,
   ) {
     return this.usersService.updateMe(userId, dto);

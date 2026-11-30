@@ -3,7 +3,5 @@ dist
 .env
 /generated/prisma
 /src/generated/prisma
-.agents/
-.claude/
-.windsurf/
+
 

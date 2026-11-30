@@ -8,10 +8,13 @@ datasource db {
   provider = "postgresql"
 }
 
-enum TransactionType {
-  INCOME
-  EXPENSE
-  TRANSFER
+enum WalletType {
+  CASH
+  BANK
+  E_WALLET
+  CREDIT_CARD
+  SAVINGS
+  OTHER
 }
 
 enum CategoryType {
@@ -19,13 +22,30 @@ enum CategoryType {
   EXPENSE
 }
 
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+  YEARLY
+  CUSTOM
+}
+
 model User {
-  id           String        @id @default(uuid())
-  email        String        @unique
-  passwordHash String
-  fullName     String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id              String        @id @default(uuid()) @db.Uuid
+  email           String        @unique @db.VarChar(255)
+  passwordHash    String        @map("password_hash") @db.VarChar(255)
+  fullName        String?       @map("full_name") @db.VarChar(150)
+  avatarUrl       String?       @map("avatar_url") @db.VarChar(500)
+  defaultCurrency String        @default("VND") @map("default_currency") @db.VarChar(10)
+  isActive        Boolean       @default(true) @map("is_active")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
   wallets      Wallet[]
   categories   Category[]
   transactions Transaction[]
@@ -35,64 +55,92 @@ model User {
 }
 
 model Wallet {
-  id           String        @id @default(uuid())
-  userId       String
-  name         String
-  currency     String        @default("VND")
-  balance      Decimal       @default(0) @db.Decimal(18, 2)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions Transaction[]
+  id             String     @id @default(uuid()) @db.Uuid
+  userId         String     @map("user_id") @db.Uuid
+  name           String     @db.VarChar(100)
+  type           WalletType @default(CASH)
+  currency       String     @default("VND") @db.VarChar(10)
+  initialBalance Decimal    @default(0) @map("initial_balance") @db.Decimal(18, 2)
+  balance        Decimal    @default(0) @db.Decimal(18, 2)
+  icon           String?    @db.VarChar(50)
+  color          String?    @db.VarChar(20)
+  isArchived     Boolean    @default(false) @map("is_archived")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
 
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[] @relation("SourceWallet")
+  incomingTransfers Transaction[] @relation("DestinationWallet")
+
+  @@unique([userId, name])
+  @@index([userId])
   @@map("wallets")
 }
 
 model Category {
-  id           String        @id @default(uuid())
-  userId       String
-  name         String
-  type         CategoryType
-  icon         String?
-  color        String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String?      @map("user_id") @db.Uuid
+  name      String       @db.VarChar(100)
+  type      CategoryType
+  icon      String?      @db.VarChar(50)
+  color     String?      @db.VarChar(20)
+  isDefault Boolean      @default(false) @map("is_default")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
   budgets      Budget[]
 
+  @@unique([userId, name, type])
+  @@index([userId])
+  @@index([type, isDefault])
   @@map("categories")
 }
 
 model Transaction {
-  id              String          @id @default(uuid())
-  userId          String
-  walletId        String
-  categoryId      String?
-  type            TransactionType
-  amount          Decimal         @db.Decimal(18, 2)
-  note            String?
-  transactionDate DateTime        @default(now())
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  wallet          Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  category        Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  id                  String          @id @default(uuid()) @db.Uuid
+  userId              String          @map("user_id") @db.Uuid
+  walletId            String          @map("wallet_id") @db.Uuid
+  destinationWalletId String?         @map("destination_wallet_id") @db.Uuid
+  categoryId          String?         @map("category_id") @db.Uuid
+  type                TransactionType
+  amount              Decimal         @db.Decimal(18, 2)
+  note                String?         @db.VarChar(500)
+  transactionDate     DateTime        @default(now()) @map("transaction_date")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
 
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet            Wallet    @relation("SourceWallet", fields: [walletId], references: [id], onDelete: Cascade)
+  destinationWallet Wallet?   @relation("DestinationWallet", fields: [destinationWalletId], references: [id], onDelete: SetNull)
+  category          Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, transactionDate])
+  @@index([userId, type])
+  @@index([walletId])
+  @@index([destinationWalletId])
+  @@index([categoryId])
   @@map("transactions")
 }
 
 model Budget {
-  id         String   @id @default(uuid())
-  userId     String
-  categoryId String
-  amount     Decimal  @db.Decimal(18, 2)
-  startDate  DateTime
-  endDate    DateTime
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  categoryId     String       @map("category_id") @db.Uuid
+  amount         Decimal      @db.Decimal(18, 2)
+  period         BudgetPeriod @default(MONTHLY)
+  startDate      DateTime     @map("start_date")
+  endDate        DateTime     @map("end_date")
+  alertThreshold Int?         @default(80) @map("alert_threshold")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
 
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, categoryId, startDate, endDate])
+  @@index([userId, startDate, endDate])
+  @@index([categoryId])
   @@map("budgets")
 }

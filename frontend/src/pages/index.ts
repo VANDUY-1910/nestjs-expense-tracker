@@ -1,1 +1,7 @@
+export { AuthPage } from './AuthPage'
+export { BudgetsPage } from './BudgetsPage'
+export { CategoriesPage } from './CategoriesPage'
+export { DashboardPage } from './DashboardPage'
 export { HomePage } from './HomePage'
+export { TransactionsPage } from './TransactionsPage'
+export { WalletsPage } from './WalletsPage'

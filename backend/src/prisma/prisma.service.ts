@@ -15,7 +15,7 @@ export class PrismaService
   }
 
   async onModuleInit(): Promise<void> {
-    // Kết nối DB sẽ được thiết lập khi sẵn sàng cấu hình PostgreSQL
+    await this.$connect();
   }
 
   async onModuleDestroy(): Promise<void> {

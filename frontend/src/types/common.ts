@@ -3,9 +3,14 @@ export interface ApiResponse<T> {
   message?: string
 }
 
+export interface PaginationMeta {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
 export interface PaginatedResponse<T> {
   items: T[]
-  total: number
-  page: number
-  pageSize: number
+  meta: PaginationMeta
 }
